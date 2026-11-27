@@ -26,7 +26,7 @@
                 {{range .Scores}}
                 <tr>
                     <td><a href="/user?name={{.Username}}">{{.Username}}</a></td>
-                    <td>{{formatScoreByGame .Score .Game }}</td>
+                    <td>{{ .FormatScore }}</td>
                 </tr>
                 {{end}}
             </tbody>

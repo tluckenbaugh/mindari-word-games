@@ -49,13 +49,13 @@
                 {{range .Scores}}
                 <tr>
                     <td>{{.GameNumber}}</td>
-                    <td>{{formatScoreByGame .Score $.CurrentGame}}</td>
+                    <td>{{.FormatScore}}</td>
                     <td>
                     <div class="bar-container">
                         {{ if (eq .Win "Y") }}
-                        <div class="bar-element" style="width: calc({{.Score}} / {{$.BarMax}} * 100%); background-color: #4CAF50;" />
+                        <div class="bar-element" style="width: calc({{.Value}} / {{$.BarMax}} * 100%); background-color: #4CAF50;" />
                         {{ else }}
-                        <div class="bar-element" style="width: calc({{.Score}} / {{$.BarMax}} * 100%); background-color: #CD5C5C;" />
+                        <div class="bar-element" style="width: calc({{.Value}} / {{$.BarMax}} * 100%); background-color: #CD5C5C;" />
                         {{ end }}
                     </div>
                     </td>

@@ -125,19 +125,24 @@ func getStats(game string, guildID string, from string, to string) ([]Stats, err
 	if to == "" {
 		to = defaultDateEnd()
 	}
+	value, filter := "CAST(s.score AS REAL)", "s.score <> ''"
+	if isTimedGame(game) {
+		value, filter = "s.time", "s.time > 0"
+	}
 	var rows *sql.Rows
-	sql := `
-		SELECT username, COUNT(id), MIN(score), AVG(score), MAX(score)
+	query := fmt.Sprintf(`
+		SELECT s.username, COUNT(s.id), MIN(%[1]s), AVG(%[1]s), MAX(%[1]s)
 		FROM scores s
 		JOIN channels c
 			ON c.channel_id = s.channel_id
 		JOIN puzzles p
 			ON s.game = p.game AND s.game_number = p.game_number
-		WHERE s.game = ? AND guild_id = ? AND p.date >= ? AND p.date <= ?
-		GROUP BY username
+		WHERE s.game = ? AND c.guild_id = ? AND p.date >= ? AND p.date <= ?
+			AND %[2]s
+		GROUP BY s.username
 		ORDER BY 4
-	`
-	rows, err = db.Query(sql, game, guildID, from, to)
+	`, value, filter)
+	rows, err = db.Query(query, game, guildID, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get stats: %v", err)
 	}

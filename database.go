@@ -438,7 +438,8 @@ func getScoresByDate(date string) ([]Score, error) {
 		FROM scores s
 		JOIN puzzles p ON s.game = p.game AND s.game_number = p.game_number
 		WHERE p.date = ? AND p.game <> 'Unknown'
-		ORDER BY s.game, CAST(score AS REAL)
+		ORDER BY s.game, 
+			CASE WHEN s.time > 0 THEN s.time ELSE CAST(s.score AS REAL) END
 	`
 	rows, err := db.Query(sql, date)
 	if err != nil {

@@ -15,13 +15,10 @@ func barMaxForScoresByGame(scores []Score, game string) int {
 		return 7
 	default:
 		barMax := 1
-		for _, s := range scores {
-			f, err := strconv.ParseFloat(s.Score, 64)
-			if err == nil {
-				i := int(math.Ceil(f))
-				if i > barMax {
-					barMax = i
-				}
+		for _, score := range scores {
+			i := int(math.Ceil(score.Value()))
+			if i > barMax {
+				barMax = i
 			}
 		}
 		return barMax
@@ -92,7 +89,25 @@ func isTimedGame(game string) bool {
 	switch game {
 	case "Zip", "Mini Sudoku", "Crossclimb", "Queens", "Queens Ultimate - Daily Max", "Queens Ultimate - Daily Mini", "Tango":
 		return true
+	case "Gerrymandle":
+		return true
 	default:
 		return false
 	}
+}
+
+func (s Score) FormatScore() string {
+	if isTimedGame(s.Game) {
+		return formatTime(s.Time)
+	} else {
+		return formatGuessCount(s.Score)
+	}
+}
+
+func (s Score) Value() float64 {
+	if isTimedGame(s.Game) {
+		return s.Time
+	}
+	v, _ := strconv.ParseFloat(s.Score, 64)
+	return v
 }
