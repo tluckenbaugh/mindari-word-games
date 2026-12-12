@@ -6,8 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-
-	"github.com/bwmarrin/discordgo"
+	"time"
 )
 
 type Score struct {
@@ -23,6 +22,28 @@ type Score struct {
 	Content    string
 }
 
+var ErrNotScore = errors.New("message is not a score")
+var ErrNotDuration = errors.New("input is not a duration")
+var parseDurationRegex = regexp.MustCompile(`(\d+):(\d+\.?\d*)`)
+var parseMessageRegexes = []*regexp.Regexp{
+	regexp.MustCompile(`(?s)(?P<game>Wordle) (?P<game_no>[\d,]+) (?P<score>\w)\/6(?P<hardmode>[*]?)`),
+	regexp.MustCompile(`(?s)(?P<game>[A-Za-z ]*Dordle) (?P<game_no>\d+) (?P<left>\w)[&](?P<right>\w)\/7`),
+	regexp.MustCompile(`(?s)(?P<game>[A-Za-z ]*Octordle) #(?P<game_no>\d+).*Score[:] (?P<score>\d+)`),
+	regexp.MustCompile(`(?s)(?P<game>Connections).*Puzzle #(?P<game_no>\d+)`),
+	regexp.MustCompile(`(?s)(?P<game>Tradle) #(?P<game_no>\d+).*(?P<score>[123456X])\/6`),
+	regexp.MustCompile(`(?s)(?P<game>Strands) #(?P<game_no>\d+).*`),
+	regexp.MustCompile(`(?s).*(?P<game>Animal) #(?P<game_no>\d+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Zip) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Mini Sudoku) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Crossclimb) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Pinpoint) #(?P<game_no>\d+) \| (?P<score>\d+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Queens) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Tango) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Queens Ultimate - Daily (?:Max|Mini)) #(?P<game_no>\d+)\n⏱️ (?P<score>[\d:.]+)`),
+	regexp.MustCompile(`(?s)(?P<game>Gerrymandle) #(?P<game_no>\d+)\s*[A-Za-z ]+ (?P<score>[\d:.]+).*`),
+	regexp.MustCompile(`(?s)(?P<game>Minute Cryptic) - (?P<game_no>\d{1,2} [A-Za-z]+, \d{4}).*?(?P<score>\d+) hints?`),
+}
+
 // Parse a score from a text message (string)
 func ParseScoreFromContent(content string) (*Score, error) {
 	lines := strings.Split(content, "\n")
@@ -35,25 +56,8 @@ func ParseScoreFromContent(content string) (*Score, error) {
 	win := ""
 	score_value := lines[0]
 	duration := 0.0
-	patterns := []*regexp.Regexp{
-		regexp.MustCompile(`(?s)(?P<game>Wordle) (?P<game_no>[\d,]+) (?P<score>\w)\/6(?P<hardmode>[*]?)`),
-		regexp.MustCompile(`(?s)(?P<game>[A-Za-z ]*Dordle) (?P<game_no>\d+) (?P<left>\w)[&](?P<right>\w)\/7`),
-		regexp.MustCompile(`(?s)(?P<game>[A-Za-z ]*Octordle) #(?P<game_no>\d+).*Score[:] (?P<score>\d+)`),
-		regexp.MustCompile(`(?s)(?P<game>Connections).*Puzzle #(?P<game_no>\d+)`),
-		regexp.MustCompile(`(?s)(?P<game>Tradle) #(?P<game_no>\d+).*(?P<score>[123456X])\/6`),
-		regexp.MustCompile(`(?s)(?P<game>Strands) #(?P<game_no>\d+).*`),
-		regexp.MustCompile(`(?s).*(?P<game>Animal) #(?P<game_no>\d+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Zip) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Mini Sudoku) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Crossclimb) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Pinpoint) #(?P<game_no>\d+) \| (?P<score>\d+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Queens) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Tango) #(?P<game_no>\d+) \| (?P<score>[\d:.]+).*`),
-		regexp.MustCompile(`(?s)(?P<game>Queens Ultimate - Daily (?:Max|Mini)) #(?P<game_no>\d+)\n⏱️ (?P<score>[\d:.]+)`),
-		regexp.MustCompile(`(?s)(?P<game>Gerrymandle) #(?P<game_no>\d+)\s*[A-Za-z ]+ (?P<score>[\d:.]+).*`),
-	}
 	var captures map[string]string
-	for _, re := range patterns {
+	for _, re := range parseMessageRegexes {
 		match := re.FindStringSubmatch(content)
 		if match != nil {
 			captures = make(map[string]string)
@@ -140,7 +144,6 @@ func ParseScoreFromContent(content string) (*Score, error) {
 		}
 	case game == "Zip" || game == "Mini Sudoku" || game == "Crossclimb" || game == "Queens" || game == "Tango" || strings.Contains(game, "Queens Ultimate"):
 		_duration, err := parseSecondsFromString(score_value)
-		score_value = ""
 		if err != nil {
 			break
 		}
@@ -149,7 +152,6 @@ func ParseScoreFromContent(content string) (*Score, error) {
 		win = "Y"
 	case game == "Gerrymandle":
 		_duration, err := parseSecondsFromString(score_value)
-		score_value = ""
 		if err != nil {
 			break
 		}
@@ -160,6 +162,13 @@ func ParseScoreFromContent(content string) (*Score, error) {
 		} else {
 			win = "N"
 		}
+	case game == "Minute Cryptic":
+		t, err := time.Parse("2 January, 2006", game_no)
+		if err != nil {
+			return nil, err
+		}
+		game_no = t.Format("20060102")
+		win = "Y"
 	}
 	if game == "" {
 		score_value = ""
@@ -177,48 +186,6 @@ func ParseScoreFromContent(content string) (*Score, error) {
 	}
 	return &score, nil
 }
-
-var ErrNotScore = errors.New("message is not a score")
-
-// Parse Discord message to extract score
-func ParseScoreFromMessage(msg *discordgo.Message) (*Score, error) {
-	switch msg.Type {
-	case discordgo.MessageTypeDefault,
-		discordgo.MessageTypeReply:
-		score, err := ParseScoreFromContent(msg.Content)
-		if err != nil {
-			return nil, err
-		}
-		score.ID = msg.ID
-		score.ChannelID = msg.ChannelID
-		score.Username = msg.Author.Username
-		return score, nil
-	case discordgo.MessageTypeChatInputCommand:
-		return nil, ErrNotScore
-	default:
-		return nil, fmt.Errorf("Unhandled message type = %d", msg.Type)
-	}
-}
-
-func ParseScores(messages []*discordgo.Message) ([]Score, error) {
-	scores := make([]Score, 0, len(messages))
-	for _, msg := range messages {
-		score, err := ParseScoreFromMessage(msg)
-		if err != nil {
-			if err != ErrNotScore {
-				logPrintln("%v", err)
-			}
-			continue
-		}
-		scores = append(scores, *score)
-	}
-	return scores, nil
-}
-
-var (
-	parseDurationRegex = regexp.MustCompile(`(\d+):(\d+\.?\d*)`)
-	ErrNotDuration     = errors.New("input is not a duration")
-)
 
 func parseSecondsFromString(input string) (float64, error) {
 	match := parseDurationRegex.FindStringSubmatch(input)

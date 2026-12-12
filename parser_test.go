@@ -151,6 +151,18 @@ func TestScoreParser(t *testing.T) {
 			input:  "Gerrymandle #170\nTied for first in 0:46.\n🔍 Used 3 hints\n\nhttps://gerrymandle.com/day/170",
 			output: Score{Game: "Gerrymandle", Time: 46, GameNumber: "170", Win: "N"},
 		},
+		{
+			input:  "Minute Cryptic - 9 December, 2026\n\"Slightly shifted what is budgeted after Q3 loss?\" (6)\n🟣🟣🟣🟣🟣🟣🟣🟣🟣\n🏆 0 hints – 2 under the community par (202,038 solvers so far).",
+			output: Score{Game: "Minute Cryptic", GameNumber: "20261209", Score: "0", Win: "Y"},
+		},
+		{
+			input:  "Minute Cryptic - 10 December, 2026\n\"Key striker taking Germany past Finland on the scoreboard?\" (6)\n⚪️⚪️🟣🟣🟣🟣🟣🟣🟣\n🤝 2 hints – matched the community par (103,508 solvers so far).\nhttps://www.minutecryptic.com/?utm_source=share",
+			output: Score{Game: "Minute Cryptic", GameNumber: "20261210", Score: "2", Win: "Y"},
+		},
+		{
+			input:  "Minute Cryptic - 11 December, 2026\"Flip from season to season on a podcast?\" (10)\n⚪️⚪️⚪️🟡🟡🟡🟣🟣🟣🟣🟣🟣🟣\n🏋 6 hints – 1 over the community par (166,670 solvers so far).\nhttps://www.minutecryptic.com/?utm_source=share",
+			output: Score{Game: "Minute Cryptic", GameNumber: "20261211", Score: "6", Win: "Y"},
+		},
 	}
 	for _, item := range data {
 		score, err := ParseScoreFromContent(item.input)
