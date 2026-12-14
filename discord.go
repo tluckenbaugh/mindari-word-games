@@ -2,9 +2,10 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
-	"os"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
@@ -22,22 +23,17 @@ type DiscordConnection struct {
 var discordConnection *DiscordConnection
 
 func initDiscordConnection() (*DiscordConnection, error) {
-	err := godotenv.Load()
-	if err != nil {
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	if discordConnection != nil {
 		return discordConnection, nil
 	}
-	applicationID := os.Getenv("DISCORD_APPLICATION_ID")
-	if applicationID == "" {
-		return nil, fmt.Errorf("environment variable DISCORD_APPLICATION_ID not set")
+	environment, err := GetEnvironment()
+	if err != nil {
+		return nil, err
 	}
-	authorization := os.Getenv("DISCORD_AUTHORIZATION")
-	if authorization == "" {
-		return nil, fmt.Errorf("environment variable DISCORD_AUTHORIZATION not set")
-	}
-	session, err := discordgo.New(authorization)
+	session, err := discordgo.New(environment.DiscordAuthorization)
 	if err != nil {
 		return nil, err
 	}
@@ -46,8 +42,8 @@ func initDiscordConnection() (*DiscordConnection, error) {
 		return nil, err
 	}
 	discordConnection = &DiscordConnection{
-		ApplicationID: applicationID,
-		Authorization: authorization,
+		ApplicationID: environment.DiscordApplicationID,
+		Authorization: environment.DiscordAuthorization,
 		Session:       session,
 	}
 	return discordConnection, nil

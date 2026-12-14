@@ -1,0 +1,5 @@
+.env
+scores.db*
+mindari
+mindari-word-games
+.git

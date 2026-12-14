@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"flag"
 	"fmt"
 	"log"
@@ -10,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"text/template"
+	_ "time/tzdata"
 )
 
 // Shown in usage
@@ -37,6 +39,7 @@ The commands are:
         monitor     Periodically monitor for posted scores
         scan 	    Scan a channel for updates
         rescan      Do a full rescan of a channel (in case of defects or edits)
+		run			Run website, bot and scanner in one process
         serve       Start a local webserver to show stats and a leaderboard
         stats       Print stats to standard output to use for custom graphs
         update      Scan all channels from their most recent entry forward
@@ -162,6 +165,20 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+	case "run":
+		dc, err := initDiscordConnection()
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := dc.startDiscordMonitor(); err != nil {
+			log.Fatal(err)
+		}
+		if err := dc.enableSlashCommands(); err != nil {
+			log.Fatal(err)
+		}
+		port := cmp.Or(os.Getenv("PORT"), "7654")
+		logPrintln("Starting server on :%s", port)
+		err = startWebServer(":" + port)
 	case "season":
 		cmd := flag.NewFlagSet("season", flag.ExitOnError)
 		guild := cmd.String("guild", "", "Guild ID for stats")

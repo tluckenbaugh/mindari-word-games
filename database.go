@@ -4,12 +4,16 @@ import (
 	"database/sql"
 	"fmt"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 )
 
 // Open database connection
 func initDatabase() (*sql.DB, error) {
-	db, err := sql.Open("sqlite3", "./scores.db")
+	env, err := GetEnvironment()
+	if err != nil {
+		return nil, err
+	}
+	db, err := sql.Open("sqlite", env.DatabasePath)
 	if err != nil {
 		return nil, err
 	}

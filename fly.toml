@@ -1,0 +1,18 @@
+app = "mindari-word-games"      # must be globally unique; change if taken
+primary_region = "iad"
+
+[env]
+  DB_PATH = "/data/scores.db"
+  TZ = "America/New_York"
+  PORT = "7654"
+
+[mounts]
+  source = "mindari_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 7654
+  force_https = true
+  auto_stop_machines = "off"    # the Discord websocket must stay connected
+  auto_start_machines = false
+  min_machines_running = 1
