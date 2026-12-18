@@ -172,6 +172,7 @@ func GetRecentScores() ([]Score, error) {
 	sql := `
 		SELECT id, channel_id, username, game, game_number, score, time, win, hardmode
 		FROM scores
+		WHERE game <> 'Unknown'
 		ORDER BY id DESC
 		LIMIT 5
 	`
